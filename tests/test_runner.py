@@ -75,9 +75,20 @@ class RunnerTests(unittest.TestCase):
         target = load_target("json:loads")
         self.assertTrue(callable(target))
 
+    def test_loads_qualified_callable_target(self) -> None:
+        from pathlib import Path
+
+        self.assertEqual(load_target("pathlib:Path.cwd")(), Path.cwd())
+
     def test_rejects_invalid_target_specification(self) -> None:
-        with self.assertRaises(ValueError):
-            load_target("missing_separator")
+        for specification in (
+            "missing_separator",
+            "pathlib:",
+            "pathlib:Path.",
+            ":Path",
+        ):
+            with self.subTest(specification=specification), self.assertRaises(ValueError):
+                load_target(specification)
 
     def test_runs_setup_before_each_iteration_outside_timing(self) -> None:
         events: list[str] = []

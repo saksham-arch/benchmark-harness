@@ -68,3 +68,7 @@ PYTHONPATH=src python3 -m benchmark_harness package.module:function --warmups 3 
 ```
 
 The CLI accepts `--operations-per-sample` for the same batching behavior.
+
+The target may be a qualified zero-argument callable such as
+`pathlib:Path.cwd`; imported code and descriptor access can have side effects,
+so use targets you trust.
