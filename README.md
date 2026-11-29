@@ -68,6 +68,11 @@ PYTHONPATH=src python3 -m benchmark_harness package.module:function --warmups 3 
 ```
 
 The CLI accepts `--operations-per-sample` for the same batching behavior.
+Use `--setup-target package.module:prepare` and
+`--teardown-target package.module:cleanup` to run zero-argument hooks outside
+the timed interval. Each hook runs once per warmup or measured sample, even
+when a sample contains multiple operations. Teardown should tolerate partially
+initialized state because it also runs after a failing setup or operation.
 
 The target may be a qualified zero-argument callable such as
 `pathlib:Path.cwd`; imported code and descriptor access can have side effects,

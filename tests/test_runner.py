@@ -1,8 +1,12 @@
+import io
 import json
+import sys
 import unittest
+from types import ModuleType
+from unittest.mock import patch
 
 from benchmark_harness import run
-from benchmark_harness.__main__ import load_target
+from benchmark_harness.__main__ import load_target, main
 
 
 class FakeClock:
@@ -79,6 +83,33 @@ class RunnerTests(unittest.TestCase):
         from pathlib import Path
 
         self.assertEqual(load_target("pathlib:Path.cwd")(), Path.cwd())
+
+    def test_cli_runs_setup_and_teardown_around_each_sample(self) -> None:
+        events: list[str] = []
+        fixture = ModuleType("benchmark_cli_fixture")
+        fixture.prepare = lambda: events.append("setup")
+        fixture.operate = lambda: events.append("operation")
+        fixture.cleanup = lambda: events.append("teardown")
+        argv = [
+            "benchmark_harness",
+            "benchmark_cli_fixture:operate",
+            "--warmups", "1",
+            "--iterations", "2",
+            "--operations-per-sample", "2",
+            "--setup-target", "benchmark_cli_fixture:prepare",
+            "--teardown-target", "benchmark_cli_fixture:cleanup",
+        ]
+        output = io.StringIO()
+        with patch.dict(sys.modules, {fixture.__name__: fixture}), patch.object(
+            sys, "argv", argv
+        ), patch("sys.stdout", output):
+            main()
+
+        self.assertEqual(
+            events,
+            ["setup", "operation", "operation", "teardown"] * 3,
+        )
+        self.assertEqual(json.loads(output.getvalue())["iterations"], 2)
 
     def test_rejects_invalid_target_specification(self) -> None:
         for specification in (
