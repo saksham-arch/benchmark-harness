@@ -28,6 +28,7 @@ def main() -> None:
     parser.add_argument("--warmups", type=int, default=3)
     parser.add_argument("--iterations", type=int, default=10)
     parser.add_argument("--operations-per-sample", type=int, default=1)
+    parser.add_argument("--disable-gc", action="store_true")
     parser.add_argument("--pause-seconds", type=float, default=0)
     parser.add_argument("--setup-target", help="module:function to call before each sample")
     parser.add_argument("--teardown-target", help="module:function to call after each sample")
@@ -37,6 +38,7 @@ def main() -> None:
         warmups=args.warmups,
         iterations=args.iterations,
         operations_per_sample=args.operations_per_sample,
+        disable_gc=args.disable_gc,
         pause_seconds=args.pause_seconds,
         setup=load_target(args.setup_target) if args.setup_target else None,
         teardown=load_target(args.teardown_target) if args.teardown_target else None,

@@ -1,3 +1,4 @@
+import gc
 import io
 import json
 import sys
@@ -18,6 +19,43 @@ class FakeClock:
 
 
 class RunnerTests(unittest.TestCase):
+    def test_disables_gc_only_during_measured_operations(self) -> None:
+        original_state = gc.isenabled()
+        states: list[bool] = []
+        try:
+            result = run(
+                lambda: states.append(gc.isenabled()),
+                warmups=1,
+                iterations=2,
+                disable_gc=True,
+                clock=FakeClock([0, 2, 3, 5]),
+            )
+            self.assertEqual(states, [original_state, False, False])
+            self.assertEqual(gc.isenabled(), original_state)
+            self.assertTrue(json.loads(result.to_json())["disable_gc"])
+        finally:
+            if original_state:
+                gc.enable()
+            else:
+                gc.disable()
+
+    def test_restores_gc_after_failed_measured_operation(self) -> None:
+        original_state = gc.isenabled()
+
+        def fail() -> None:
+            self.assertFalse(gc.isenabled())
+            raise RuntimeError("operation failed")
+
+        try:
+            with self.assertRaisesRegex(RuntimeError, "operation failed"):
+                run(fail, warmups=0, disable_gc=True)
+            self.assertEqual(gc.isenabled(), original_state)
+        finally:
+            if original_state:
+                gc.enable()
+            else:
+                gc.disable()
+
     def test_runs_warmups_and_records_samples(self) -> None:
         calls = 0
 

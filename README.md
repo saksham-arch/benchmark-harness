@@ -29,6 +29,14 @@ The pause can reduce back-to-back load, but it does not guarantee a particular
 temperature, clock frequency, or independent samples. The CLI exposes the same
 option as `--pause-seconds`.
 
+Use `disable_gc=True` in the API or `--disable-gc` in the CLI to suspend
+Python's cyclic garbage collector during each measured batch. It is restored
+to its previous state before teardown, even if the operation fails. Warmups,
+setup, teardown, and pauses run with their usual collector state. Reference
+counting still occurs; disabling cyclic collection changes the workload and
+can defer cleanup, so record this setting when comparing runs. JSON output
+records whether it was requested.
+
 Pass a `setup` callable when every iteration needs fresh state. Setup runs
 before warmups and measured iterations but remains outside the timed interval.
 Pass a `teardown` callable to release per-sample resources after every warmup

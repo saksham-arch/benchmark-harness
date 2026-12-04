@@ -1,4 +1,5 @@
 from dataclasses import asdict, dataclass
+import gc
 import json
 from math import ceil, isfinite
 from statistics import fmean, median
@@ -13,6 +14,7 @@ class BenchmarkResult:
     warmups: int
     iterations: int
     operations_per_sample: int
+    disable_gc: bool
     samples_ns: tuple[int, ...]
     minimum_ns: int
     median_ns: float
@@ -79,6 +81,7 @@ def run(
     warmups: int = 3,
     iterations: int = 10,
     operations_per_sample: int = 1,
+    disable_gc: bool = False,
     pause_seconds: float = 0,
     setup: Optional[Callable[[], None]] = None,
     teardown: Optional[Callable[[], None]] = None,
@@ -109,10 +112,20 @@ def run(
         try:
             if setup is not None:
                 setup()
-            started = clock()
-            for _ in range(operations_per_sample):
-                operation()
-            elapsed = clock() - started
+            if disable_gc:
+                gc_was_enabled = gc.isenabled()
+                gc.disable()
+            try:
+                started = clock()
+                for _ in range(operations_per_sample):
+                    operation()
+                elapsed = clock() - started
+            finally:
+                if disable_gc:
+                    if gc_was_enabled:
+                        gc.enable()
+                    else:
+                        gc.disable()
         finally:
             if teardown is not None:
                 teardown()
@@ -127,6 +140,7 @@ def run(
         warmups=warmups,
         iterations=iterations,
         operations_per_sample=operations_per_sample,
+        disable_gc=disable_gc,
         samples_ns=tuple(samples),
         minimum_ns=min(samples),
         median_ns=sample_median,
