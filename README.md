@@ -37,6 +37,12 @@ counting still occurs; disabling cyclic collection changes the workload and
 can defer cleanup, so record this setting when comparing runs. JSON output
 records whether it was requested.
 
+Use `collect_before_sample=True` or `--collect-before-sample` to run cyclic
+garbage collection after setup and before each measured batch. Collection is
+outside the timed interval and is not run between warmups. It can reduce
+deferred garbage from earlier samples, but it changes the workload and cannot
+remove all sources of timing variation. The setting is included in JSON output.
+
 Pass a `setup` callable when every iteration needs fresh state. Setup runs
 before warmups and measured iterations but remains outside the timed interval.
 Pass a `teardown` callable to release per-sample resources after every warmup

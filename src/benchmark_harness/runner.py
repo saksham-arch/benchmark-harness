@@ -15,6 +15,7 @@ class BenchmarkResult:
     iterations: int
     operations_per_sample: int
     disable_gc: bool
+    collect_before_sample: bool
     samples_ns: tuple[int, ...]
     minimum_ns: int
     median_ns: float
@@ -82,6 +83,7 @@ def run(
     iterations: int = 10,
     operations_per_sample: int = 1,
     disable_gc: bool = False,
+    collect_before_sample: bool = False,
     pause_seconds: float = 0,
     setup: Optional[Callable[[], None]] = None,
     teardown: Optional[Callable[[], None]] = None,
@@ -112,6 +114,8 @@ def run(
         try:
             if setup is not None:
                 setup()
+            if collect_before_sample:
+                gc.collect()
             if disable_gc:
                 gc_was_enabled = gc.isenabled()
                 gc.disable()
@@ -141,6 +145,7 @@ def run(
         iterations=iterations,
         operations_per_sample=operations_per_sample,
         disable_gc=disable_gc,
+        collect_before_sample=collect_before_sample,
         samples_ns=tuple(samples),
         minimum_ns=min(samples),
         median_ns=sample_median,

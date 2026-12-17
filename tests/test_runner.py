@@ -19,6 +19,33 @@ class FakeClock:
 
 
 class RunnerTests(unittest.TestCase):
+    def test_collects_after_setup_before_each_measured_batch(self) -> None:
+        events: list[str] = []
+        ticks = iter([0, 2, 3, 5])
+
+        def clock() -> int:
+            events.append("clock")
+            return next(ticks)
+
+        with patch("benchmark_harness.runner.gc.collect", side_effect=lambda: events.append("collect")) as collect:
+            result = run(
+                lambda: events.append("operation"),
+                setup=lambda: events.append("setup"),
+                warmups=1,
+                iterations=2,
+                collect_before_sample=True,
+                clock=clock,
+            )
+
+        self.assertEqual(result.samples_ns, (2, 2))
+        self.assertEqual(
+            events,
+            ["setup", "operation", "setup", "collect", "clock", "operation", "clock",
+             "setup", "collect", "clock", "operation", "clock"],
+        )
+        self.assertEqual(collect.call_count, 2)
+        self.assertTrue(json.loads(result.to_json())["collect_before_sample"])
+
     def test_disables_gc_only_during_measured_operations(self) -> None:
         original_state = gc.isenabled()
         states: list[bool] = []
